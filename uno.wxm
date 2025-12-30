@@ -1,11 +1,14 @@
 /* [wxMaxima batch file version 1] [ DO NOT EDIT BY HAND! ]*/
-/* [ Created with wxMaxima version 13.04.2 ] */
-
+/* [ Created with wxMaxima version 22.04.0 ] */
 /* [wxMaxima: input   start ] */
 registerNbrPlayers():=block(
     kill(nbrPlayers),
     nbrPlayers:read(nbrPlayers)
-);
+)$
+/* [wxMaxima: input   end   ] */
+
+
+/* [wxMaxima: input   start ] */
 registerPlayers():=block(
     cpt:1,
     players:[],
@@ -19,19 +22,31 @@ registerPlayers():=block(
         cpt:cpt+1
     ),
     kill(cpt)
-);
+)$
+/* [wxMaxima: input   end   ] */
+
+
+/* [wxMaxima: input   start ] */
 showNbrPlayer():=block(
     print("Il y a ",nbrPlayers," joueurs")
-);
+)$
+/* [wxMaxima: input   end   ] */
+
+
+/* [wxMaxima: input   start ] */
 showPlayer():=block(
-    print("les joueurs rentrés sont:"),
+    print("les joueurs rentrï¿½s sont:"),
     sprint(">"),
     for i:1 thru length(players) do(
         sprint(players[i])
     ),
     print(""),
     kill(i)
-);
+)$
+/* [wxMaxima: input   end   ] */
+
+
+/* [wxMaxima: input   start ] */
 showScores():=block(
     print("*************"),
     print("* ! SCORE ! *"),
@@ -41,7 +56,11 @@ showScores():=block(
     ),
     print(""),
     kill(i)
-);
+)$
+/* [wxMaxima: input   end   ] */
+
+
+/* [wxMaxima: input   start ] */
 registerScore(idPlayer):=block(
     print("Entrer le score pour ",players[idPlayer]," :"),
     print("(Taper [-1] quand vous avez fini)"),
@@ -58,13 +77,17 @@ registerScore(idPlayer):=block(
     ),
     scores[idPlayer]:score,
     kill(cpt,score)
-);
+)$
+/* [wxMaxima: input   end   ] */
+
+
+/* [wxMaxima: input   start ] */
 registerScores():=block(
     idPlayer:0,
     while(idPlayer#-1)do
     (
         kill(i,idPlayer),
-        print("Selectionner le numéro du joueur :"),
+        print("Selectionner le numï¿½ro du joueur :"),
         print("(Taper [-1] quand vous avez fini)"),
         for i:1 thru length(players) do(
             print("[",i,"]- ",players[i])
@@ -77,21 +100,193 @@ registerScores():=block(
         )
     ),
     kill(i,idPlayer)
-);
+)$
+/* [wxMaxima: input   end   ] */
+
+
+/* [wxMaxima: input   start ] */
+/* Uno game elements */
+colors: ["red", "blue", "green", "yellow"]$
+cardTypes: [0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,"skip","skip","reverse","reverse","draw2","draw2"]$
+specialCards: ["wild","wild","wild","wild","wild4","wild4","wild4","wild4"]$
+cardsPerPlayer:7$
+/* [wxMaxima: input   end   ] */
+
+
+/* [wxMaxima: input   start ] */
+createDeck():=block(
+    deck: [],
+    for color in colors do (
+        for card in cardTypes do (
+            deck: endcons([color, card], deck)
+        )
+    ),
+    for card in specialCards do (
+        deck: endcons(["wild", card], deck)
+    ),
+    deck
+)$
+/* [wxMaxima: input   end   ] */
+
+
+/* [wxMaxima: input   start ] */
+shuffleDeck(deck):=block(
+    n: length(deck),
+    for i: n thru 2 step -1 do (
+        j: random(i) + 1,
+        temp: deck[i],
+        deck[i]: deck[j],
+        deck[j]: temp
+    ),
+    deck
+)$
+/* [wxMaxima: input   end   ] */
+
+
+/* [wxMaxima: input   start ] */
+dealCards(deck, numPlayers):=block(
+    hands: makelist([], i, 1, numPlayers),
+    for p: 1 thru numPlayers do (
+        for c: 1 thru cardsPerPlayer do (
+            card: first(deck),
+            deck: rest(deck),
+            hands[p]: endcons(card, hands[p])
+        )
+    ),
+    [hands, deck]
+)$
+/* [wxMaxima: input   end   ] */
+
+
+/* [wxMaxima: input   start ] */
+showHand(playerHand, playerName):=block(
+    print(playerName, "'s hand:"),
+    for i: 1 thru length(playerHand) do (
+        print("[", i, "] ", playerHand[i][1], " ", playerHand[i][2])
+    ),
+    print("")
+)$
+/* [wxMaxima: input   end   ] */
+
+
+/* [wxMaxima: input   start ] */
+calculatePoints(hand):=block(
+    points: 0,
+    for card in hand do (
+        if card[2] = "wild" or card[2] = "wild4" then points: points + 50
+        elseif card[2] = "skip" or card[2] = "reverse" or card[2] = "draw2" then points: points + 20
+        else points: points + card[2]
+    ),
+    points
+)$
+/* [wxMaxima: input   end   ] */
+
+
+/* [wxMaxima: input   start ] */
+playUnoRound():=block(
+    deck: createDeck(),
+    deck: shuffleDeck(deck),
+    result: dealCards(deck, nbrPlayers),
+    hands: result[1],
+    deck: result[2],
+    discardPile: [first(deck)],
+    deck: rest(deck),
+    currentPlayer: 1,
+    direction: 1,
+    gameOver: false,
+    winner: 0,
+    
+    print("Starting Uno round!"),
+    print("Discard pile starts with: ", discardPile[1][1], " ", discardPile[1][2]),
+    
+    while not gameOver do (
+        print(""),
+        print("Current player: ", players[currentPlayer]),
+        showHand(hands[currentPlayer], players[currentPlayer]),
+        print("Top of discard: ", last(discardPile)[1], " ", last(discardPile)[2]),
+        
+        /* Simple simulation: assume player plays first valid card or draws */
+        played: false,
+        for i: 1 thru length(hands[currentPlayer]) do (
+            card: hands[currentPlayer][i],
+            topCard: last(discardPile),
+            if card[1] = topCard[1] or card[2] = topCard[2] or card[1] = "wild" then (
+                print("Playing: ", card[1], " ", card[2]),
+                discardPile: endcons(card, discardPile),
+                hands[currentPlayer]: delete(card, hands[currentPlayer]),
+                played: true,
+                /* Simple action handling */
+                if card[2] = "skip" then (
+                    currentPlayer: currentPlayer + direction,
+                    if currentPlayer > nbrPlayers then currentPlayer: 1
+                    elseif currentPlayer < 1 then currentPlayer: nbrPlayers
+                ),
+                if card[2] = "reverse" then direction: -direction,
+                if card[2] = "draw2" then (
+                    nextPlayer: currentPlayer + direction,
+                    if nextPlayer > nbrPlayers then nextPlayer: 1
+                    elseif nextPlayer < 1 then nextPlayer: nbrPlayers,
+                    if length(deck) > 0 then (
+                        hands[nextPlayer]: endcons(first(deck), hands[nextPlayer]),
+                        deck: rest(deck)
+                    )
+                ),
+                break()
+            )
+        ),
+        if not played then (
+            if length(deck) > 0 then (
+                newCard: first(deck),
+                deck: rest(deck),
+                hands[currentPlayer]: endcons(newCard, hands[currentPlayer]),
+                print("Drew a card: ", newCard[1], " ", newCard[2])
+            ) else print("No cards left to draw")
+        ),
+        
+        if length(hands[currentPlayer]) = 0 then (
+            gameOver: true,
+            winner: currentPlayer
+        ),
+        
+        currentPlayer: currentPlayer + direction,
+        if currentPlayer > nbrPlayers then currentPlayer: 1
+        elseif currentPlayer < 1 then currentPlayer: nbrPlayers
+    ),
+    
+    print(""),
+    print("Game over! Winner: ", players[winner]),
+    /* Calculate points for other players */
+    for p: 1 thru nbrPlayers do (
+        if p # winner then (
+            points: calculatePoints(hands[p]),
+            scores[p]: scores[p] + points,
+            print(players[p], " gets ", points, " points")
+        )
+    ),
+    showScores()
+)$
+/* [wxMaxima: input   end   ] */
+
+
+/* [wxMaxima: input   start ] */
 uno():=block(
     scores:[],
     registerNbrPlayers(),
     showNbrPlayer(),
     registerPlayers(),
     showPlayer(),
-    registerScores(),
-    showScores()
-);
+    /* Instead of manual score entry, play Uno rounds */
+    playUnoRound(),
+    /* Optional: play multiple rounds */
+    print("Round complete. Scores updated.")
+)$
 /* [wxMaxima: input   end   ] */
+
 
 /* [wxMaxima: input   start ] */
 uno();
 /* [wxMaxima: input   end   ] */
 
-/* Maxima can't load/batch files which end with a comment! */
-"Created with wxMaxima"$
+
+/* Old versions of Maxima abort on loading files that end in a comment. */
+"Created with wxMaxima 22.04.0"$
